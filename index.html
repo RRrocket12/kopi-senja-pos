@@ -38,7 +38,7 @@
 </head>
 <body class="bg-[#FAF7F2] text-stone-800 min-h-screen flex flex-col">
 
-  <!-- Top Role & Portal Navigation Bar -->
+  <!-- Top Header (Strictly Scoped by Authenticated Role) -->
   <header class="sticky top-0 z-40 bg-stone-900 text-stone-100 border-b border-stone-800 shadow-sm">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
@@ -47,26 +47,14 @@
         </div>
         <div>
           <h1 class="text-sm sm:text-base font-bold tracking-tight leading-none">Kopi Senja POS</h1>
-          <p class="text-[11px] text-stone-400 mt-0.5">Mesin Kasir Digital &amp; Self-Order</p>
+          <p id="header-subtitle" class="text-[11px] text-stone-400 mt-0.5">Menu Digital &amp; Self-Order</p>
         </div>
       </div>
 
-      <!-- Role Switcher (Pelanggan | Staf | Pemilik) -->
-      <nav class="flex items-center bg-stone-800 p-1 rounded-xl gap-1" aria-label="Pilih Portal">
-        <button id="nav-pelanggan" type="button" class="role-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
-          <i data-lucide="qr-code" class="w-4 h-4"></i>
-          <span>Pelanggan</span>
-        </button>
-        <button id="nav-staf" type="button" class="role-btn relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
-          <i data-lucide="bell-ring" class="w-4 h-4"></i>
-          <span>Staf</span>
-          <span id="staff-nav-badge" class="hidden ml-0.5 px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full leading-none">0</span>
-        </button>
-        <button id="nav-pemilik" type="button" class="role-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
-          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-          <span>Pemilik</span>
-        </button>
-      </nav>
+      <!-- Dynamic Right Header Controls (No Staff/Owner leak to Customer, No Owner leak to Staff) -->
+      <div id="header-role-controls" class="flex items-center gap-2">
+        <!-- Populated securely by JS based on current role -->
+      </div>
     </div>
   </header>
 
@@ -76,9 +64,26 @@
   <!-- Main Content Area -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
 
+    <!-- ==================== LOCKED PIN SCREEN (For ?role=staf or ?role=pemilik) ==================== -->
+    <section id="view-pin-gate" class="hidden max-w-sm mx-auto my-10 bg-white border border-stone-200 rounded-2xl p-6 shadow-md text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-stone-900 text-amber-400 flex items-center justify-center mx-auto">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h2 id="pin-gate-title" class="text-lg font-bold text-stone-900">Masuk Portal</h2>
+        <p id="pin-gate-desc" class="text-xs text-stone-500 mt-1">Masukkan PIN untuk melanjutkan.</p>
+      </div>
+      <form id="pin-gate-form" class="space-y-3">
+        <input id="pin-gate-input" type="password" inputmode="numeric" maxlength="10" required placeholder="Masukkan PIN..." class="w-full px-4 py-2.5 text-center text-base tracking-widest font-bold border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+        <p id="pin-gate-error" class="hidden text-xs text-rose-600 font-semibold">PIN salah. Silakan coba lagi.</p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold transition">Buka Portal</button>
+      </form>
+      <button id="btn-back-to-customer" type="button" class="text-xs text-stone-500 hover:text-stone-800 underline">Kembali ke Menu Pelanggan</button>
+    </section>
+
     <!-- ==================== PORTAL 1: PELANGGAN (CUSTOMER) ==================== -->
     <section id="view-pelanggan" class="space-y-5">
-      <!-- Table Banner & QR Simulation -->
+      <!-- Table Banner -->
       <div class="bg-gradient-to-r from-amber-900 via-stone-900 to-stone-800 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
           <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
@@ -87,16 +92,16 @@
           <div>
             <div class="flex items-center gap-2 flex-wrap">
               <span class="px-2.5 py-0.5 text-xs font-bold bg-amber-500 text-stone-950 rounded-full" id="customer-table-badge">Meja 01</span>
-              <span class="text-xs text-stone-300">Scan QR Meja Aktif</span>
+              <span class="text-xs text-stone-300">Pesan Langsung dari Meja</span>
             </div>
             <h2 class="text-lg sm:text-xl font-bold mt-1">Selamat Datang di Kopi Senja</h2>
-            <p class="text-xs sm:text-sm text-stone-300">Pilih menu favoritmu, bayar langsung ke rekening pemilik (QRIS/Transfer) atau Cash di kasir.</p>
+            <p class="text-xs sm:text-sm text-stone-300">Pilih menu favoritmu, bayar via QRIS/Transfer atau Cash di kasir.</p>
           </div>
         </div>
         <div class="flex items-center gap-2 self-start sm:self-center">
           <button id="btn-open-qr-sim" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-medium flex items-center gap-2 transition">
-            <i data-lucide="qr-code" class="w-4 h-4 text-amber-300"></i>
-            <span>Ganti / Scan Meja</span>
+            <i data-lucide="map-pin" class="w-4 h-4 text-amber-300"></i>
+            <span>Pilih Meja</span>
           </button>
           <button id="btn-view-my-orders" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 text-xs sm:text-sm font-bold flex items-center gap-2 transition">
             <i data-lucide="receipt" class="w-4 h-4"></i>
@@ -174,7 +179,7 @@
       </div>
     </section>
 
-    <!-- ==================== PORTAL 2: STAF / BARISTA / KASIR ==================== -->
+    <!-- ==================== PORTAL 2: STAF / BARISTA / KASIR (NO OWNER ACCESS) ==================== -->
     <section id="view-staf" class="hidden space-y-5">
       <div class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -252,13 +257,14 @@
         <div>
           <span class="px-2.5 py-0.5 text-xs font-bold bg-indigo-100 text-indigo-800 rounded-full">Portal Pemilik (Owner)</span>
           <h2 class="text-lg sm:text-xl font-bold text-stone-900 mt-1">Laporan Omset &amp; Manajemen Cafe</h2>
-          <p class="text-xs sm:text-sm text-stone-500">Pantau omset, atur rekening/QRIS tujuan transfer pelanggan, kelola menu, dan cetak QR Code meja.</p>
+          <p class="text-xs sm:text-sm text-stone-500">Pantau omset, atur rekening/QRIS, kelola menu, cetak QR meja, dan atur PIN akses.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button id="owner-tab-analytics" type="button" class="owner-tab px-3.5 py-2 rounded-xl text-xs font-bold bg-stone-900 text-white">Laporan Omset</button>
           <button id="owner-tab-payment" type="button" class="owner-tab px-3.5 py-2 rounded-xl text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200">Metode Pembayaran</button>
           <button id="owner-tab-menu" type="button" class="owner-tab px-3.5 py-2 rounded-xl text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200">Kelola Menu</button>
           <button id="owner-tab-qr" type="button" class="owner-tab px-3.5 py-2 rounded-xl text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200">QR Code Meja</button>
+          <button id="owner-tab-access" type="button" class="owner-tab px-3.5 py-2 rounded-xl text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200">PIN &amp; Link Akses</button>
         </div>
       </div>
 
@@ -349,7 +355,7 @@
         </div>
       </div>
 
-      <!-- Owner Sub-view 2: Metode Pembayaran (Rekening & QRIS Pemilik) -->
+      <!-- Owner Sub-view 2: Metode Pembayaran -->
       <div id="owner-payment-panel" class="hidden space-y-4">
         <div class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -388,7 +394,7 @@
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-stone-100 pb-4">
           <div>
             <h3 class="font-bold text-base text-stone-900">Generator Barcode / QR Meja</h3>
-            <p class="text-xs text-stone-500">QR Code dibuat beresolusi tinggi dengan margin putih agar mudah terdeteksi kamera HP. Atur alamat web jika sudah di-hosting.</p>
+            <p class="text-xs text-stone-500">Pelanggan yang memindai QR ini langsung terkunci ke mode Pelanggan meja tersebut (tanpa akses Staf/Pemilik).</p>
           </div>
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <div>
@@ -400,25 +406,103 @@
         </div>
         <div id="owner-qr-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4"></div>
       </div>
+
+      <!-- Owner Sub-view 5: PIN & Link Akses Portal -->
+      <div id="owner-access-panel" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <form id="pin-settings-form" class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="font-bold text-base text-stone-900">Pengaturan PIN Keamanan</h3>
+            <p class="text-xs text-stone-500">Atur PIN agar hanya staf dan pemilik yang bisa membuka portal masing-masing.</p>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label for="set-staff-pin" class="block text-xs font-semibold text-stone-700 mb-1">PIN Portal Staf (Default: 1234)</label>
+              <input id="set-staff-pin" type="text" required minlength="4" maxlength="10" class="w-full px-3 py-2 text-sm font-mono border border-stone-200 rounded-xl" />
+            </div>
+            <div>
+              <label for="set-owner-pin" class="block text-xs font-semibold text-stone-700 mb-1">PIN Portal Pemilik (Default: 9999)</label>
+              <input id="set-owner-pin" type="text" required minlength="4" maxlength="10" class="w-full px-3 py-2 text-sm font-mono border border-stone-200 rounded-xl" />
+            </div>
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Simpan Perubahan PIN</button>
+        </form>
+
+        <div class="bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+          <div>
+            <h3 class="font-bold text-base text-stone-900">Link Khusus Staf &amp; Pemilik</h3>
+            <p class="text-xs text-stone-500">Bagikan link Staf ke perangkat kasir/barista. Simpan link Pemilik untuk Anda sendiri.</p>
+          </div>
+          <div class="space-y-3">
+            <div class="p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-1.5">
+              <p class="text-xs font-bold text-stone-800">Link Portal Staf (Terkunci dari mode Pemilik)</p>
+              <div class="flex items-center gap-2">
+                <input id="link-staff-url" type="text" readonly class="flex-1 px-2.5 py-1.5 text-xs font-mono bg-white border border-stone-200 rounded-lg text-stone-600" />
+                <button type="button" id="btn-copy-staff-link" class="px-3 py-1.5 rounded-lg bg-stone-900 text-white text-xs font-bold shrink-0">Salin</button>
+              </div>
+            </div>
+            <div class="p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-1.5">
+              <p class="text-xs font-bold text-stone-800">Link Portal Pemilik</p>
+              <div class="flex items-center gap-2">
+                <input id="link-owner-url" type="text" readonly class="flex-1 px-2.5 py-1.5 text-xs font-mono bg-white border border-stone-200 rounded-lg text-stone-600" />
+                <button type="button" id="btn-copy-owner-link" class="px-3 py-1.5 rounded-lg bg-stone-900 text-white text-xs font-bold shrink-0">Salin</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
   </main>
 
+  <!-- Discreet Footer (Hidden completely when customer scans a table QR) -->
+  <footer id="app-footer" class="border-t border-stone-200/80 py-3 px-4 text-center text-[11px] text-stone-400">
+    <span>Kopi Senja POS</span>
+    <span id="footer-login-wrap" class="ml-2">
+      &bull; <button id="btn-footer-login" type="button" class="hover:text-stone-700 underline">Login Staf / Pemilik</button>
+    </span>
+  </footer>
+
   <!-- ==================== MODALS ==================== -->
 
-  <!-- Modal: Simulasi Scan QR Meja -->
+  <!-- Modal: Login Staf / Pemilik (PIN) -->
+  <div id="modal-login" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="login-modal-form" class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-stone-900">Masuk Staf / Pemilik</h3>
+        <button type="button" class="close-modal p-1 rounded-lg hover:bg-stone-100 text-stone-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="login-role-select" class="block text-xs font-semibold text-stone-700 mb-1">Pilih Portal</label>
+          <select id="login-role-select" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl">
+            <option value="staf">Staf / Barista / Kasir</option>
+            <option value="pemilik">Pemilik (Owner)</option>
+          </select>
+        </div>
+        <div>
+          <label for="login-pin-input" class="block text-xs font-semibold text-stone-700 mb-1">PIN Akses</label>
+          <input id="login-pin-input" type="password" inputmode="numeric" required placeholder="Masukkan PIN..." class="w-full px-3 py-2 text-sm font-mono border border-stone-200 rounded-xl" />
+          <p class="text-[11px] text-stone-400 mt-1">PIN default: Staf <code>1234</code>, Pemilik <code>9999</code></p>
+        </div>
+        <p id="login-modal-error" class="hidden text-xs text-rose-600 font-semibold">PIN salah untuk portal tersebut.</p>
+      </div>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold">Masuk</button>
+    </form>
+  </div>
+
+  <!-- Modal: Pilih Meja (Customer) -->
   <div id="modal-qr-sim" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-stone-900">Pilih / Simulasi Scan QR Meja</h3>
+        <h3 class="font-bold text-base text-stone-900">Pilih Nomor Meja</h3>
         <button type="button" class="close-modal p-1 rounded-lg hover:bg-stone-100 text-stone-500"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs text-stone-500">Pilih nomor meja seolah-olah pelanggan baru saja memindai stiker QR Code di meja tersebut:</p>
+      <p class="text-xs text-stone-500">Pilih nomor meja tempat Anda duduk:</p>
       <div id="qr-table-selector" class="grid grid-cols-4 gap-2"></div>
     </div>
   </div>
 
-  <!-- Modal: Checkout & Pembayaran (Multi-Metode dari Pemilik) -->
+  <!-- Modal: Checkout & Pembayaran -->
   <div id="modal-checkout" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -434,10 +518,7 @@
         <span id="checkout-total-amount" class="text-xl font-extrabold text-amber-700">Rp 0</span>
       </div>
 
-      <!-- List of active payment methods -->
       <div id="checkout-methods-list" class="space-y-2"></div>
-
-      <!-- Detail panel for selected payment method -->
       <div id="checkout-method-detail" class="hidden border border-amber-200 bg-amber-50/40 rounded-2xl p-4 space-y-3"></div>
     </div>
   </div>
@@ -520,7 +601,7 @@
           <label for="pm-label" class="block text-xs font-semibold text-stone-700 mb-1">Nama Metode / Bank / E-Wallet</label>
           <input id="pm-label" type="text" required placeholder="Contoh: Transfer BCA / QRIS Kopi Senja / DANA" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
         </div>
-        <div id="pm-account-fields" class="space-y-3">
+        <div class="space-y-3">
           <div>
             <label for="pm-number" class="block text-xs font-semibold text-stone-700 mb-1">Nomor Rekening / No. HP / NMID QRIS</label>
             <input id="pm-number" type="text" required placeholder="Contoh: 1234567890 atau 081234567890" class="w-full px-3 py-2 text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
@@ -557,8 +638,8 @@
 
   <script>
     // ==================== STATE & STORAGE ====================
-    const STORAGE_KEY = 'kopi_senja_pos_v2';
-    const CHANNEL_NAME = 'kopi_senja_pos_sync_v2';
+    const STORAGE_KEY = 'kopi_senja_pos_v3';
+    const CHANNEL_NAME = 'kopi_senja_pos_sync_v3';
     let bc = null;
     try { bc = new BroadcastChannel(CHANNEL_NAME); } catch (e) {}
 
@@ -611,6 +692,10 @@
 
     let state = {
       role: 'pelanggan',
+      lockedCustomerMode: false,
+      authRole: null, // null | 'staf' | 'pemilik'
+      pendingGateRole: null,
+      pins: { staf: '1234', pemilik: '9999' },
       table: '01',
       selectedCategory: 'Semua',
       searchQuery: '',
@@ -635,6 +720,7 @@
           if (Array.isArray(parsed.orders)) state.orders = parsed.orders;
           if (Array.isArray(parsed.paymentMethods) && parsed.paymentMethods.length) state.paymentMethods = parsed.paymentMethods;
           if (parsed.qrBaseUrl) state.qrBaseUrl = parsed.qrBaseUrl;
+          if (parsed.pins && parsed.pins.staf && parsed.pins.pemilik) state.pins = parsed.pins;
         }
       } catch (e) {}
     }
@@ -645,7 +731,8 @@
           menu: state.menu,
           orders: state.orders,
           paymentMethods: state.paymentMethods,
-          qrBaseUrl: state.qrBaseUrl
+          qrBaseUrl: state.qrBaseUrl,
+          pins: state.pins
         }));
       } catch (e) {}
       if (broadcast && bc) {
@@ -655,7 +742,8 @@
             menu: state.menu,
             orders: state.orders,
             paymentMethods: state.paymentMethods,
-            qrBaseUrl: state.qrBaseUrl
+            qrBaseUrl: state.qrBaseUrl,
+            pins: state.pins
           });
         } catch (e) {}
       }
@@ -666,12 +754,23 @@
         const params = new URLSearchParams(window.location.search);
         const r = params.get('role');
         const m = params.get('meja');
-        if (r && ['pelanggan', 'staf', 'pemilik'].includes(r)) state.role = r;
         if (m) state.table = m.padStart(2, '0');
+
+        if (r === 'pelanggan' || m) {
+          // Customer scanned a table QR -> strictly locked to Pelanggan
+          state.lockedCustomerMode = true;
+          state.role = 'pelanggan';
+          state.authRole = null;
+        } else if (r === 'staf' || r === 'pemilik') {
+          state.pendingGateRole = r;
+          state.role = 'gate';
+        } else {
+          state.role = 'pelanggan';
+        }
       } catch (e) {}
     }
 
-    // ==================== QR CODE GENERATOR (SVG with 4-module Quiet Zone) ====================
+    // ==================== QR CODE GENERATOR ====================
     function renderQrSvg(container, text, sizePx = 150) {
       if (!container) return;
       container.innerHTML = '';
@@ -702,7 +801,7 @@
     function copyText(text, label = 'Teks') {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
-          showToast('Berhasil Disalin', `${label} (${text}) disalin ke clipboard.`, 'emerald');
+          showToast('Berhasil Disalin', `${label} disalin ke clipboard.`, 'emerald');
         }).catch(() => fallbackCopy(text, label));
       } else {
         fallbackCopy(text, label);
@@ -719,7 +818,7 @@
         ta.select();
         document.execCommand('copy');
         ta.remove();
-        showToast('Berhasil Disalin', `${label} (${text}) disalin ke clipboard.`, 'emerald');
+        showToast('Berhasil Disalin', `${label} disalin ke clipboard.`, 'emerald');
       } catch (e) {}
     }
 
@@ -760,22 +859,95 @@
       }, 3600);
     }
 
-    // ==================== ROLE SWITCHING ====================
-    function setRole(role) {
-      state.role = role;
-      ['pelanggan', 'staf', 'pemilik'].forEach(r => {
-        const view = document.getElementById(`view-${r}`);
-        const btn = document.getElementById(`nav-${r}`);
-        if (r === role) {
-          view.classList.remove('hidden');
-          btn.classList.add('bg-amber-500', 'text-stone-950');
-          btn.classList.remove('text-stone-300', 'hover:text-white');
+    // ==================== ROLE & ACCESS CONTROL ====================
+    function updateHeaderAndFooter() {
+      const controls = document.getElementById('header-role-controls');
+      const subtitle = document.getElementById('header-subtitle');
+      const footerLoginWrap = document.getElementById('footer-login-wrap');
+
+      // Hide login link completely when customer scanned a table QR
+      footerLoginWrap.classList.toggle('hidden', state.lockedCustomerMode || state.authRole !== null);
+
+      if (state.role === 'pelanggan') {
+        subtitle.textContent = `Menu Digital • Meja ${state.table}`;
+        if (state.authRole === 'pemilik') {
+          // Owner previewing customer view can jump back to Owner
+          controls.innerHTML = `
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold">Mode Preview Pelanggan</span>
+            <button id="btn-return-owner" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-bold">Kembali ke Pemilik</button>`;
+          document.getElementById('btn-return-owner').addEventListener('click', () => setRole('pemilik'));
         } else {
-          view.classList.add('hidden');
-          btn.classList.remove('bg-amber-500', 'text-stone-950');
-          btn.classList.add('text-stone-300', 'hover:text-white');
+          // Pure Customer: only table badge, ZERO access to Staf/Pemilik
+          controls.innerHTML = `<span class="px-3 py-1 rounded-xl bg-amber-500 text-stone-950 text-xs font-bold">Meja ${state.table}</span>`;
         }
-      });
+      } else if (state.role === 'staf') {
+        subtitle.textContent = 'Portal Staf & Barista';
+        const todayOrders = state.orders.filter(o => isSameDay(new Date(o.createdAt), new Date()) && o.status !== 'done').length;
+        controls.innerHTML = `
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
+            <span>Staf Aktif</span>
+            ${todayOrders > 0 ? `<span class="px-1.5 py-0.5 bg-rose-500 text-white rounded-full text-[10px]">${todayOrders}</span>` : ''}
+          </span>
+          ${state.authRole === 'pemilik'
+            ? `<button id="btn-return-owner" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 text-xs font-bold">Kembali ke Pemilik</button>`
+            : `<button id="btn-logout-role" type="button" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold">Keluar</button>`
+          }`;
+        if (document.getElementById('btn-return-owner')) {
+          document.getElementById('btn-return-owner').addEventListener('click', () => setRole('pemilik'));
+        }
+        if (document.getElementById('btn-logout-role')) {
+          document.getElementById('btn-logout-role').addEventListener('click', logoutToCustomer);
+        }
+      } else if (state.role === 'pemilik') {
+        subtitle.textContent = 'Portal Pemilik (Owner)';
+        controls.innerHTML = `
+          <button id="btn-owner-preview-cust" type="button" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold">Preview Pelanggan</button>
+          <button id="btn-owner-preview-staff" type="button" class="px-2.5 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold">Preview Staf</button>
+          <button id="btn-logout-role" type="button" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Kunci</button>`;
+        document.getElementById('btn-owner-preview-cust').addEventListener('click', () => setRole('pelanggan'));
+        document.getElementById('btn-owner-preview-staff').addEventListener('click', () => setRole('staf'));
+        document.getElementById('btn-logout-role').addEventListener('click', logoutToCustomer);
+      } else {
+        subtitle.textContent = 'Verifikasi Akses';
+        controls.innerHTML = '';
+      }
+    }
+
+    function logoutToCustomer() {
+      state.authRole = null;
+      state.pendingGateRole = null;
+      setRole('pelanggan');
+      showToast('Portal Dikunci', 'Anda keluar dari mode Staf/Pemilik.', 'amber');
+    }
+
+    function setRole(role) {
+      // Security check: never allow entering staf/pemilik without matching authRole
+      if (role === 'staf' && state.authRole !== 'staf' && state.authRole !== 'pemilik') {
+        state.pendingGateRole = 'staf';
+        role = 'gate';
+      }
+      if (role === 'pemilik' && state.authRole !== 'pemilik') {
+        state.pendingGateRole = 'pemilik';
+        role = 'gate';
+      }
+
+      state.role = role;
+      document.getElementById('view-pin-gate').classList.toggle('hidden', role !== 'gate');
+      document.getElementById('view-pelanggan').classList.toggle('hidden', role !== 'pelanggan');
+      document.getElementById('view-staf').classList.toggle('hidden', role !== 'staf');
+      document.getElementById('view-pemilik').classList.toggle('hidden', role !== 'pemilik');
+
+      if (role === 'gate') {
+        const isOwnerGate = state.pendingGateRole === 'pemilik';
+        document.getElementById('pin-gate-title').textContent = isOwnerGate ? 'Masuk Portal Pemilik' : 'Masuk Portal Staf';
+        document.getElementById('pin-gate-desc').textContent = isOwnerGate
+          ? 'Masukkan PIN Pemilik untuk melihat omset & pengaturan cafe.'
+          : 'Masukkan PIN Staf untuk mengakses antrean pesanan.';
+        document.getElementById('pin-gate-error').classList.add('hidden');
+        document.getElementById('pin-gate-input').value = '';
+      }
+
+      updateHeaderAndFooter();
       renderAll();
     }
 
@@ -838,16 +1010,21 @@
       const clearBtn = document.getElementById('btn-clear-cart');
       const fab = document.getElementById('mobile-cart-fab');
 
-      if (!state.cart.length) {
-        cartList.innerHTML = `<div class="py-8 text-center text-xs text-stone-400">Keranjang masih kosong. Pilih menu di sebelah kiri.</div>`;
-        cartSummary.classList.add('hidden');
-        clearBtn.classList.add('hidden');
+      if (!state.cart.length || state.role !== 'pelanggan') {
+        if (!state.cart.length) {
+          cartList.innerHTML = `<div class="py-8 text-center text-xs text-stone-400">Keranjang masih kosong. Pilih menu di sebelah kiri.</div>`;
+          cartSummary.classList.add('hidden');
+          clearBtn.classList.add('hidden');
+        }
         fab.classList.add('hidden');
-      } else {
+      }
+      if (state.cart.length) {
         cartSummary.classList.remove('hidden');
         clearBtn.classList.remove('hidden');
-        fab.classList.remove('hidden');
-        fab.classList.add('flex');
+        if (state.role === 'pelanggan') {
+          fab.classList.remove('hidden');
+          fab.classList.add('flex');
+        }
 
         cartList.innerHTML = state.cart.map(c => `
           <div class="py-2.5 flex items-center justify-between gap-2">
@@ -915,19 +1092,11 @@
 
     // ==================== RENDER: STAF ====================
     function renderStaff() {
+      if (state.role !== 'staf') return;
       const todayOrders = state.orders.filter(o => isSameDay(new Date(o.createdAt), new Date()));
       const pending = todayOrders.filter(o => o.status === 'pending');
       const preparing = todayOrders.filter(o => o.status === 'preparing');
       const done = todayOrders.filter(o => o.status === 'done');
-
-      const navBadge = document.getElementById('staff-nav-badge');
-      const activeCount = pending.length + preparing.length;
-      if (activeCount > 0) {
-        navBadge.textContent = activeCount;
-        navBadge.classList.remove('hidden');
-      } else {
-        navBadge.classList.add('hidden');
-      }
 
       document.getElementById('count-pending').textContent = pending.length;
       document.getElementById('count-preparing').textContent = preparing.length;
@@ -987,6 +1156,7 @@
     let revenueChartInstance = null;
 
     function renderOwner() {
+      if (state.role !== 'pemilik') return;
       const now = new Date();
       const sevenDaysAgo = new Date(now);
       sevenDaysAgo.setDate(now.getDate() - 6);
@@ -1010,7 +1180,6 @@
       document.getElementById('kpi-cash-share').textContent = `Cash: ${formatRp(cashWeek)}`;
       document.getElementById('kpi-unpaid-cash').textContent = formatRp(unpaidTotal);
 
-      // 7-Day Chart Data
       const labels = [];
       const values = [];
       for (let i = 6; i >= 0; i--) {
@@ -1049,7 +1218,6 @@
         }
       });
 
-      // Top Selling Items Today
       const itemCounts = {};
       paidToday.forEach(o => {
         o.items.forEach(i => {
@@ -1073,7 +1241,6 @@
           </div>`).join('')
         : `<p class="text-xs text-stone-400 py-6 text-center">Belum ada transaksi lunas hari ini.</p>`;
 
-      // Transaction Table
       const filter = document.getElementById('owner-tx-filter').value;
       const txList = state.orders.filter(o => {
         const d = new Date(o.createdAt);
@@ -1100,7 +1267,6 @@
         }).join('')
         : `<tr><td colspan="6" class="py-6 text-center text-xs text-stone-400">Tidak ada transaksi pada periode ini.</td></tr>`;
 
-      // Owner Payment Methods List
       const typeBadge = {
         QRIS: 'bg-amber-100 text-amber-800',
         BANK: 'bg-indigo-100 text-indigo-800',
@@ -1132,7 +1298,6 @@
         </div>
       `).join('');
 
-      // Owner Menu Management List
       document.getElementById('owner-menu-list').innerHTML = state.menu.map(m => `
         <div class="border border-stone-200 rounded-xl p-3.5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -1149,7 +1314,6 @@
         </div>
       `).join('');
 
-      // Owner QR Grid (Meja 01 - 08)
       document.getElementById('qr-base-url').value = state.qrBaseUrl;
       const qrGrid = document.getElementById('owner-qr-grid');
       if (state.ownerTab === 'qr') {
@@ -1172,6 +1336,11 @@
           renderQrSvg(document.getElementById(`qr-box-${num}`), tableUrl, 136);
         }
       }
+
+      document.getElementById('set-staff-pin').value = state.pins.staf;
+      document.getElementById('set-owner-pin').value = state.pins.pemilik;
+      document.getElementById('link-staff-url').value = `${state.qrBaseUrl}?role=staf`;
+      document.getElementById('link-owner-url').value = `${state.qrBaseUrl}?role=pemilik`;
     }
 
     function renderAll() {
@@ -1271,7 +1440,6 @@
         if (pm.qrisImage) {
           box.innerHTML = `<img src="${pm.qrisImage}" alt="QRIS Pemilik" class="w-44 h-44 object-contain bg-white p-2 rounded-xl border border-stone-200" />`;
         } else {
-          // Standard readable QRIS payload format
           const payload = `00020101021226300014ID.KOPI.SENJA0115${pm.number}520458125303360540${total}5802ID5915${pm.holder.slice(0, 15)}6304`;
           renderQrSvg(box, payload, 168);
         }
@@ -1307,7 +1475,6 @@
         const senderEl = document.getElementById('checkout-sender-input');
         const senderInfo = senderEl ? senderEl.value.trim() : '';
         document.getElementById('modal-checkout').classList.add('hidden');
-        // QRIS marked paid immediately in web flow, Bank/EWALLET awaiting staff verification or marked paid, Cash unpaid until paid at counter
         const isPaidImmediately = pm.type === 'QRIS';
         createOrder(pm.label, pm.type, isPaidImmediately, senderInfo);
       });
@@ -1346,10 +1513,52 @@
     }
 
     // ==================== EVENT LISTENERS ====================
-    document.getElementById('nav-pelanggan').addEventListener('click', () => setRole('pelanggan'));
-    document.getElementById('nav-staf').addEventListener('click', () => setRole('staf'));
-    document.getElementById('nav-pemilik').addEventListener('click', () => setRole('pemilik'));
+    // PIN Gate Form
+    document.getElementById('pin-gate-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = document.getElementById('pin-gate-input').value.trim();
+      const target = state.pendingGateRole || 'staf';
+      if (target === 'pemilik' && entered === state.pins.pemilik) {
+        state.authRole = 'pemilik';
+        setRole('pemilik');
+      } else if (target === 'staf' && (entered === state.pins.staf || entered === state.pins.pemilik)) {
+        state.authRole = entered === state.pins.pemilik ? 'pemilik' : 'staf';
+        setRole('staf');
+      } else {
+        document.getElementById('pin-gate-error').classList.remove('hidden');
+      }
+    });
 
+    document.getElementById('btn-back-to-customer').addEventListener('click', () => {
+      state.pendingGateRole = null;
+      setRole('pelanggan');
+    });
+
+    // Discreet Footer Login
+    document.getElementById('btn-footer-login').addEventListener('click', () => {
+      document.getElementById('login-modal-error').classList.add('hidden');
+      document.getElementById('login-pin-input').value = '';
+      document.getElementById('modal-login').classList.remove('hidden');
+    });
+
+    document.getElementById('login-modal-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const target = document.getElementById('login-role-select').value;
+      const entered = document.getElementById('login-pin-input').value.trim();
+      if (target === 'pemilik' && entered === state.pins.pemilik) {
+        state.authRole = 'pemilik';
+        document.getElementById('modal-login').classList.add('hidden');
+        setRole('pemilik');
+      } else if (target === 'staf' && (entered === state.pins.staf || entered === state.pins.pemilik)) {
+        state.authRole = 'staf';
+        document.getElementById('modal-login').classList.add('hidden');
+        setRole('staf');
+      } else {
+        document.getElementById('login-modal-error').classList.remove('hidden');
+      }
+    });
+
+    // Customer Controls
     document.getElementById('customer-search').addEventListener('input', (e) => {
       state.searchQuery = e.target.value;
       renderCustomer();
@@ -1393,7 +1602,6 @@
       if (btn) selectCheckoutMethod(btn.dataset.selectPm);
     });
 
-    // QR Table Selector Modal
     document.getElementById('btn-open-qr-sim').addEventListener('click', () => {
       const sel = document.getElementById('qr-table-selector');
       sel.innerHTML = Array.from({ length: 12 }, (_, i) => {
@@ -1409,11 +1617,10 @@
       if (!btn) return;
       state.table = btn.dataset.pickTable;
       document.getElementById('modal-qr-sim').classList.add('hidden');
-      showToast('Meja Diperbarui', `Sekarang memesan untuk Meja ${state.table}.`, 'amber');
+      updateHeaderAndFooter();
       renderCustomer();
     });
 
-    // My Orders Modal
     document.getElementById('btn-view-my-orders').addEventListener('click', () => {
       document.getElementById('my-orders-table').textContent = state.table;
       const list = state.orders.filter(o => o.table === state.table && isSameDay(new Date(o.createdAt), new Date()));
@@ -1528,7 +1735,7 @@
     // Owner Tabs & Actions
     function setOwnerTab(tab) {
       state.ownerTab = tab;
-      ['analytics', 'payment', 'menu', 'qr'].forEach(t => {
+      ['analytics', 'payment', 'menu', 'qr', 'access'].forEach(t => {
         document.getElementById(`owner-${t}-panel`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`owner-tab-${t}`);
         btn.className = t === tab
@@ -1543,7 +1750,25 @@
     document.getElementById('owner-tab-payment').addEventListener('click', () => setOwnerTab('payment'));
     document.getElementById('owner-tab-menu').addEventListener('click', () => setOwnerTab('menu'));
     document.getElementById('owner-tab-qr').addEventListener('click', () => setOwnerTab('qr'));
+    document.getElementById('owner-tab-access').addEventListener('click', () => setOwnerTab('access'));
     document.getElementById('owner-tx-filter').addEventListener('change', renderOwner);
+
+    document.getElementById('pin-settings-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sPin = document.getElementById('set-staff-pin').value.trim();
+      const oPin = document.getElementById('set-owner-pin').value.trim();
+      if (sPin.length < 4 || oPin.length < 4) return;
+      state.pins = { staf: sPin, pemilik: oPin };
+      savePersisted(true);
+      showToast('PIN Diperbarui', 'PIN Staf dan Pemilik berhasil disimpan.', 'emerald');
+    });
+
+    document.getElementById('btn-copy-staff-link').addEventListener('click', () => {
+      copyText(document.getElementById('link-staff-url').value, 'Link Portal Staf');
+    });
+    document.getElementById('btn-copy-owner-link').addEventListener('click', () => {
+      copyText(document.getElementById('link-owner-url').value, 'Link Portal Pemilik');
+    });
 
     document.getElementById('btn-update-qr-base').addEventListener('click', () => {
       const val = document.getElementById('qr-base-url').value.trim();
@@ -1560,7 +1785,7 @@
       if (openBtn) {
         state.table = openBtn.dataset.openTable;
         setRole('pelanggan');
-        showToast('Simulasi Scan Berhasil', `Menampilkan menu untuk Meja ${state.table}.`, 'amber');
+        showToast('Preview Meja', `Menampilkan menu untuk Meja ${state.table}.`, 'amber');
       }
       if (dlBtn) {
         const num = dlBtn.dataset.dlQr;
@@ -1583,7 +1808,6 @@
       const type = document.getElementById('pm-type').value;
       document.getElementById('pm-qris-upload-wrap').classList.toggle('hidden', type !== 'QRIS');
     }
-
     document.getElementById('pm-type').addEventListener('change', syncPaymentFormVisibility);
 
     document.getElementById('pm-qris-file').addEventListener('change', (e) => {
@@ -1735,6 +1959,7 @@
           state.orders = ev.data.orders;
           if (Array.isArray(ev.data.paymentMethods)) state.paymentMethods = ev.data.paymentMethods;
           if (ev.data.qrBaseUrl) state.qrBaseUrl = ev.data.qrBaseUrl;
+          if (ev.data.pins) state.pins = ev.data.pins;
           if (state.orders.length > prevLen && state.role === 'staf') {
             playNotificationChime();
             const newest = state.orders[0];
